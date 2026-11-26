@@ -35,4 +35,9 @@ public class CatalogController {
         return "catalog";
     }
 
+    @GetMapping("/")
+    public String home() {
+        return "redirect:/catalog";
+    }
+
 }
