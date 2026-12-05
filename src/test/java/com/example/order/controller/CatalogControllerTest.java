@@ -7,6 +7,7 @@ import com.example.order.service.CatalogService;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.List;
 
@@ -70,5 +71,30 @@ class CatalogControllerTest {
         assertEquals(List.of(), model.asMap().get("books"));
 
         verifyNoInteractions(catalogService);
+    }
+
+    @Test
+    void unavailableCatalogShowsFallback() {
+
+        CatalogService catalogService =
+                mock(CatalogService.class);
+
+        CatalogController controller =
+                new CatalogController(catalogService);
+
+        when(catalogService.searchBooks("Java"))
+                .thenThrow(
+                        new ResourceAccessException("Connection refused")
+                );
+
+        Model model = new ExtendedModelMap();
+
+        String view = controller.showCatalog("Java", model);
+
+        assertEquals("catalog", view);
+        assertEquals(true,
+                model.asMap().get("catalogUnavailable"));
+        assertEquals(List.of(),
+                model.asMap().get("books"));
     }
 }

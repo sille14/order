@@ -25,6 +25,11 @@
 
 <h2>Search Results</h2>
 
+<p th:if="${catalogUnavailable}">
+    The Catalog service is temporarily unavailable.
+    Please try again later.
+</p>
+
 <!-- Results table -->
 <table border="1">
     <thead>
@@ -62,7 +67,9 @@
     </tbody>
 </table>
 
-<p th:if="${!#strings.isEmpty(query) and #lists.isEmpty(books)}">
+<p th:if="${!catalogUnavailable
+           and !#strings.isEmpty(query)
+           and #lists.isEmpty(books)}">
     No books found.
 </p>
 

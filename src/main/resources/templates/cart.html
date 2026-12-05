@@ -16,6 +16,10 @@
     Your shopping cart is empty.
 </p>
 
+<p th:if="${cartError}"
+   th:text="${cartError}">
+</p>
+
 <!-- Shopping cart table -->
 <table border="1" th:unless="${#lists.isEmpty(cart.items)}">
     <thead>

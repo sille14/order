@@ -9,6 +9,7 @@ import com.example.order.service.ShoppingCartService;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -34,12 +35,14 @@ class CartControllerTest {
 
         when(catalogService.getBookByIsbn(isbn))
                 .thenReturn(book);
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
         // Act
-        String view = controller.addToCart(isbn);
+        String view = controller.addToCart(isbn, redirectAttributes);
 
         // Assert
         assertEquals("redirect:/cart", view);
+        assertTrue(redirectAttributes.getFlashAttributes().isEmpty());
 
         verify(catalogService).getBookByIsbn(isbn);
         verify(cartService).addBook(book);
