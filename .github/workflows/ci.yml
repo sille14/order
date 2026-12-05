@@ -1,0 +1,87 @@
+name: Order CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run tests and generate coverage
+        run: mvn -B clean verify
+
+      - name: Publish test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: order-test-results
+          path: target/surefire-reports/
+
+      - name: Publish JaCoCo coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: order-coverage
+          path: target/site/jacoco/
+
+      - name: Build Docker image
+        run: >
+          mvn -B spring-boot:build-image
+          -DskipTests
+          -Dspring-boot.build-image.imageName=bookstore-order:latest
+
+      - name: Login to Docker Hub
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ "$DOCKERHUB_USERNAME" != "fabju" ]; then
+            echo "ERROR: Incorrect Docker Hub username secret"
+            exit 1
+          fi
+
+          if [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "ERROR: Docker Hub token is missing"
+            exit 1
+          fi
+
+          if [[ "$DOCKERHUB_TOKEN" =~ [[:space:]] ]]; then
+            echo "ERROR: Token contains whitespace"
+            exit 1
+          fi
+
+          if [[ "$DOCKERHUB_TOKEN" != dckr_pat_* ]]; then
+            echo "ERROR: Unexpected personal access token format"
+            exit 1
+          fi
+
+          echo "Credential format checks passed"
+
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+
+      - name: Publish Docker image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker tag bookstore-order:latest "$DOCKERHUB_USERNAME/bookstore-order:latest"
+          docker push "$DOCKERHUB_USERNAME/bookstore-order:latest"
